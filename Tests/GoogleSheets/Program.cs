@@ -63,7 +63,7 @@ using var http = new HttpClient(fake);
 var service = new GoogleSheetsService(http, testRoot);
 service.Initialize();
 var viewModel = new SettingsViewModel(service);
-Check(viewModel.SheetsState == "Logging on" && viewModel.ConnectLabel == "Change spreadsheet…", "Connected UI actions");
+Check(viewModel.SheetsState == "Logging enabled" && viewModel.ConnectLabel == "Change spreadsheet…", "Connected UI actions");
 Check(!viewModel.ShowQueue && !viewModel.ShowStatusDetail && !viewModel.CanRetrySheets, "Hide idle queue and redundant status");
 Settings.Instance.LogToSheet = false;
 Check(viewModel.SheetsState == "Logging paused" && viewModel.SheetsDescription.Contains("not queued"), "Paused UI explains new floors and retries");

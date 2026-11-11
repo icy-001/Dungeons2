@@ -64,7 +64,7 @@ namespace Dungeons2.ViewModels
             _ when !Sheets.IsAvailable => "Setup needs attention",
             _ when Sheets.HasError => "Needs attention",
             _ when !Sheets.IsConnected => "Not connected",
-            _ => Settings.Instance.LogToSheet ? "Logging on" : "Logging paused"
+            _ => Settings.Instance.LogToSheet ? "Logging enabled" : "Logging paused"
         };
         public string SheetsStateColor => Sheets.HasError ? "#E8B568" : Sheets.IsBusy ? "#8FC7FF"
             : Sheets.IsConnected && Settings.Instance.LogToSheet ? "#88CFA6" : "#AAA";
