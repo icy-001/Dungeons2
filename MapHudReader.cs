@@ -19,7 +19,7 @@ namespace Dungeons2
         public const int SkillOffsetX = 1, SkillOffsetY = 2;
         public const int HudStartY = MapHeight;
         public const int KeybagPadding = 2;
-        public const double MatchThreshold = 200;
+        public const double MatchThreshold = 1000;
         public static readonly Color MapCornerColorMin = Color.FromArgb(100, 87, 65);
         public static readonly Color MapCornerColorMax = Color.FromArgb(117, 104, 83);
         public static readonly Color MapTopRightCornerColor = Color.FromArgb(122, 52, 44);

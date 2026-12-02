@@ -78,6 +78,7 @@ namespace Dungeons2.Services
             DungeonStore.IsKeybagFound = reader.HasHud();
             if (!hasMap)
             {
+                DungeonStore.CurrentKeybag = null;
                 bool winterfaceSuccess = TryProcessWinterface(out bool winterfaceFound);
 
                 if (!winterfaceFound && DungeonStore.IsActive &&
@@ -115,10 +116,12 @@ namespace Dungeons2.Services
             // The new floor's map can appear before the previous keybag clears.
             // Keep tracking the map while ignoring the first two keybag samples.
             ulong newKeymask = 0;
+            ulong? currentKeybag = null;
             if (_keybagCaptureCyclesToSkip > 0)
                 _keybagCaptureCyclesToSkip--;
             else if (DungeonStore.IsKeybagFound)
-                newKeymask = reader.ReadKeybag();
+                currentKeybag = newKeymask = reader.ReadKeybag();
+            DungeonStore.CurrentKeybag = currentKeybag;
             ulong keymaskDelta = newKeymask & ~DungeonStore.KeyMask;
             bool changed = mapChanged || keymaskDelta != 0;
             if (newRoomCount > DungeonStore.RoomCount)

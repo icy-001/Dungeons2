@@ -21,12 +21,24 @@ namespace Dungeons2
         /// Gets or sets the key mask representing the keys collected in the dungeon.
         /// </summary>
         public ulong KeyMask { get; set; }
+
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(CurrentKeys))]
+        public partial ulong? CurrentKeybag { get; set; }
+
+        public string CurrentKeys => CurrentKeybag switch
+        {
+            null => "—",
+            0 => "None",
+            ulong mask => string.Join(", ", Enumerable.Range(0, 64)
+                .Where(i => (mask & (1UL << i)) != 0).Select(Registry.GetKeyName))
+        };
         /// <summary>
         /// Gets or sets the map representing the layout of the dungeon.
         /// </summary>
         public Map Map { get; set; } = new(8, 8);
 
-        public bool IsActive { get; set; }
+        [ObservableProperty]
+        public partial bool IsActive { get; set; }
         [ObservableProperty]
         public partial bool IsPartial { get; set; }
         [ObservableProperty]
@@ -38,7 +50,8 @@ namespace Dungeons2
         public WriteableBitmap MapImage { get; set; } = new(MapHudReader.MapWidth, MapHudReader.MapHeight, 96, 96, PixelFormats.Bgra32, null);
         public RenderTargetBitmap AnnotatedMapImage { get; set; } = new(MapHudReader.MapWidth, MapHudReader.MapHeight, 96, 96, PixelFormats.Pbgra32);
         public int FloorCounter { get; set; }
-        public int RoomCount { get; set; }
+        [ObservableProperty]
+        public partial int RoomCount { get; set; }
         private readonly object _roomTicksLock = new();
         public ObservableCollection<RoomSplit> RoomTicks { get; } = [];
         public Stopwatch RoomStopwatch { get; } = new();

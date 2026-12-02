@@ -80,25 +80,25 @@ Run offline integration checks with `dotnet run --project Tests/GoogleSheets/Goo
 
 ## Tech Stack
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| .NET | 10.0 | Runtime platform |
-| WPF | (UseWPF) | Desktop UI framework |
-| CommunityToolkit.Mvvm | 8.4.2 | MVVM source generators |
-| Vortice.Direct3D11 | 3.8.3 | DirectX 11 screen capture |
-| Google Sheets REST API | v4 | OAuth-authorized spreadsheet integration |
-| System.Text.Json | (built-in) | Data serialization |
+| Technology             | Version    | Purpose                                  |
+| ---------------------- | ---------- | ---------------------------------------- |
+| .NET                   | 10.0       | Runtime platform                         |
+| WPF                    | (UseWPF)   | Desktop UI framework                     |
+| CommunityToolkit.Mvvm  | 8.4.2      | MVVM source generators                   |
+| Vortice.Direct3D11     | 3.8.3      | DirectX 11 screen capture                |
+| Google Sheets REST API | v4         | OAuth-authorized spreadsheet integration |
+| System.Text.Json       | (built-in) | Data serialization                       |
 
 ---
 
 ## Output Files
 
-| File | Description |
-|------|-------------|
-| `floors.jsonl` | Floor completion data (JSON Lines format) |
-| `floors.txt` | Floor summary (tab-separated values) |
-| `errors.log` | Application error log |
-| `Maps/*.png` | Saved map screenshots (default location; configurable) |
+| File                | Description                                                     |
+| ------------------- | --------------------------------------------------------------- |
+| `floors.jsonl`      | Floor completion data (JSON Lines format)                       |
+| `floors.txt`        | Floor summary (tab-separated values)                            |
+| `errors.log`        | Application error log                                           |
+| `Maps/*.png`        | Saved map screenshots (default location; configurable)          |
 | `Winterfaces/*.png` | Saved end-of-floor screenshots (default location; configurable) |
 
 Floor logs and `errors.log` are relative to the application's working directory. Settings are stored in `%LOCALAPPDATA%\Dungeons2\settings.json`; Google Sheets tokens, pending uploads, and upload receipts are stored in the `GoogleSheets` subfolder as described above.

@@ -142,6 +142,19 @@
                 <Border Grid.Column="0" Background="#18181A" BorderBrush="#2D2D30" BorderThickness="1" CornerRadius="6" HorizontalAlignment="Left" Padding="10">
                     <StackPanel>
                         <Image Width="280" Height="280" Source="{Binding DungeonStore.AnnotatedMapImage}"/>
+                        <StackPanel Width="280" Margin="0,8,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding DungeonStore.IsActive}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Foreground="White" Text="{Binding DungeonStore.RoomCount, StringFormat='Rooms opened: {0}'}"/>
+                            <TextBlock Foreground="White" TextWrapping="Wrap" Text="{Binding DungeonStore.CurrentKeys, StringFormat='Current keys: {0}'}"/>
+                        </StackPanel>
                         
                         <!-- Visited Counts Line -->
                         <Border Padding="0,8,0,0" Margin="0,10,0,0" BorderBrush="#2D2D30" BorderThickness="0,1,0,0">
