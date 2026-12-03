@@ -21,7 +21,7 @@ namespace Dungeons2.Services
 
             if (!TryFindMarker(fullImage, registry.MapMarker, out int mapMarkerX, out int mapMarkerY))
                 return false;
-            if (!TryFindMarker(fullImage, registry.HudMarker, out int hudMarkerX, out int hudMarkerY))
+            if (!TryFindMarker(fullImage, registry.HudMarker, out int hudMarkerX, out int hudMarkerY, MapHudReader.HudMarkerChannelTolerance))
                 return false;
 
             int[] mapXCandidates = [mapMarkerX - 265, mapMarkerX - 137];
@@ -72,7 +72,7 @@ namespace Dungeons2.Services
             return true;
         }
 
-        private static bool TryFindMarker(RawImageView image, RawImageView marker, out int x, out int y)
+        private static bool TryFindMarker(RawImageView image, RawImageView marker, out int x, out int y, int channelTolerance = 0)
         {
             x = -1;
             y = -1;
@@ -99,7 +99,8 @@ namespace Dungeons2.Services
             {
                 for (int ix = 0; ix <= image.Width - marker.Width; ix++)
                 {
-                    if (image[ix + anchorX, iy + anchorY] == anchorPixel && image.IsExactMatch(marker, ix, iy))
+                    if (RawImageView.PixelMatches(image[ix + anchorX, iy + anchorY], anchorPixel, channelTolerance) &&
+                        image.MatchesTemplate(marker, ix, iy, channelTolerance))
                     {
                         x = ix;
                         y = iy;

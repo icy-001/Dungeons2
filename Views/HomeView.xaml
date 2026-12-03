@@ -16,6 +16,7 @@
     <Grid Margin="15,10,15,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Top Section: Live Floor Map (Fixed 280x280 view, No layers) -->
@@ -236,5 +237,24 @@
             </Grid>
         </Grid>
 
+        <Expander x:Name="KeyDistancePanel" Grid.Row="1" Header="Key match distances (Debug)"
+                  Visibility="Collapsed" VerticalAlignment="Top" Foreground="#E0E0E0">
+            <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Map keys" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding DungeonStore.MapKeyDistances}" FontFamily="Consolas"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Keybag keys" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding DungeonStore.KeybagKeyDistances}" FontFamily="Consolas"/>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Expander>
     </Grid>
 </UserControl>

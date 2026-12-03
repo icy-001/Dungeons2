@@ -18,17 +18,22 @@ namespace Dungeons2
         public const int HighlightedMapKeyOffsetX = 1, HighlightedMapKeyOffsetY = 2;
         public const int SkillOffsetX = 1, SkillOffsetY = 2;
         public const int HudStartY = MapHeight;
-        public const int KeybagPadding = 2;
-        public const double MatchThreshold = 1000;
+        internal const int HudMarkerChannelTolerance = 1;
+        private const double KeyMatchThreshold = 400;
+        private const double KeyMatchMargin = 40;
+        private const double SkillMatchThreshold = 400;
         public static readonly Color MapCornerColorMin = Color.FromArgb(100, 87, 65);
         public static readonly Color MapCornerColorMax = Color.FromArgb(117, 104, 83);
-        public static readonly Color MapTopRightCornerColor = Color.FromArgb(122, 52, 44);
-        public static readonly Color KeybagBorderColor = Color.FromArgb(93, 46, 21);
         public static readonly uint BaseColor = (uint)Color.FromArgb(150, 145, 105).ToArgb();
         public static readonly uint BossColor = (uint)Color.FromArgb(132, 57, 46).ToArgb();
 
         public readonly RawImageView Image = img;
         static Registry Registry => Registry.Instance;
+
+#if DEBUG
+        internal List<string>? MapKeyMatches { get; init; }
+        internal List<string>? KeybagKeyMatches { get; init; }
+#endif
 
         // Color utils
         public static bool ColorBetween(Color color, Color min, Color max)
@@ -43,7 +48,7 @@ namespace Dungeons2
             ColorBetween(Color.FromArgb((int)Image[0, 0]), MapCornerColorMin, MapCornerColorMax) &&
             (Image.IsExactMatch(Registry.MapMarker, 265, 0) || Image.IsExactMatch(Registry.MapMarker, 137, 0));
 
-        public readonly bool HasHud() => Image.IsExactMatch(Registry.HudMarker, 0, HudStartY);
+        public readonly bool HasHud() => Image.MatchesTemplate(Registry.HudMarker, 0, HudStartY, HudMarkerChannelTolerance);
 
         public readonly ulong ReadKeybag()
         {
@@ -51,20 +56,18 @@ namespace Dungeons2
             for (int i = 0; i < 4; ++i)
                 for (int j = 0; j < 5; ++j)
                 {
-                    bool found = false;
                     int x = KeybagOffsetX + 2 + 22 * j, y = HudStartY + KeybagOffsetY + 3 + 20 * i;
+                    KeyMatch match = new();
                     for (int k = 0; k < 64; ++k)
+                        match.Consider(k, Image.MatchDistance(Registry.GetKeybagKey(k), x, y, match.SearchLimit));
+                    // A slot can contain a key without a captured template. Keep checking later slots.
+                    if (match.IsConfident)
                     {
-                        double dist = Image.MatchDistance(Registry.GetKeybagKey(k), x, y, MatchThreshold);
-                        if (dist < MatchThreshold)
-                        {
-                            mask |= 1UL << k;
-                            found = true;
-                            break;
-                        }
+                        mask |= 1UL << match.Key;
+#if DEBUG
+                        KeybagKeyMatches?.Add($"Slot {i * 5 + j + 1}   {Registry.GetKeyName(match.Key)}   {match.Distance:F2}");
+#endif
                     }
-                    if (!found)
-                        return mask;
                 }
             return mask;
         }
@@ -108,35 +111,13 @@ namespace Dungeons2
 
                     if (!room.Opened)
                     {
-                        for (int k = 0; k < 64; ++k)
-                        {
-                            double dist = Image.MatchDistance(Registry.GetMapKey(k), x + MapKeyOffsetX, y + MapKeyOffsetY, MatchThreshold);
-                            if (dist < MatchThreshold)
-                            {
-                                room.Lock = k;
-                                break;
-                            }
-
-                            dist = Image.MatchDistance(Registry.GetHighlightedMapKey(k), x + HighlightedMapKeyOffsetX, y + HighlightedMapKeyOffsetY, MatchThreshold);
-                            if (dist < MatchThreshold)
-                            {
-                                room.Lock = k;
-                                break;
-                            }
-                        }
-
-                        if (room.Lock == -1)
-                        {
-                            for (int k = 0; k < Registry.SkillDoors.Length; ++k)
-                            {
-                                double dist = Image.MatchDistance(Registry.GetSkillIcon(k), x + SkillOffsetX, y + SkillOffsetY, MatchThreshold);
-                                if (dist < MatchThreshold)
-                                {
-                                    room.SkillDoor = k;
-                                    break;
-                                }
-                            }
-                        }
+#if DEBUG
+                        double distance = ReadDoorIcon(ref room, x, y);
+                        if (room.Lock >= 0)
+                            MapKeyMatches?.Add($"{new Coord(i, j).ToChessString()}   {Registry.GetKeyName(room.Lock)}   {distance:F2}");
+#else
+                        ReadDoorIcon(ref room, x, y);
+#endif
                     }
 
                     for (int p = 0; p < 5; ++p)
@@ -150,6 +131,61 @@ namespace Dungeons2
             if (!res.HasValidData()) return (new Map(8, 8), 0);
             res.AssignParents();
             return (res, roomcount);
+        }
+
+        private readonly double ReadDoorIcon(ref Room room, int x, int y)
+        {
+            KeyMatch match = new();
+            for (int k = 0; k < 64; ++k)
+            {
+                // Both renderings describe the same key, so they count as one candidate.
+                double distance = Math.Min(
+                    Image.MatchDistance(Registry.GetMapKey(k), x + MapKeyOffsetX, y + MapKeyOffsetY, match.SearchLimit),
+                    Image.MatchDistance(Registry.GetHighlightedMapKey(k), x + HighlightedMapKeyOffsetX, y + HighlightedMapKeyOffsetY, match.SearchLimit));
+                match.Consider(k, distance);
+            }
+
+            if (match.IsConfident)
+                room.Lock = match.Key;
+            double bestDistance = match.HasCandidate ? match.Distance : SkillMatchThreshold;
+            if (bestDistance == 0) return bestDistance;
+
+            for (int k = 0; k < Registry.SkillDoors.Length; ++k)
+            {
+                double distance = Image.MatchDistance(Registry.GetSkillIcon(k), x + SkillOffsetX, y + SkillOffsetY, bestDistance);
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                room.Lock = -1;
+                room.SkillDoor = k;
+                if (distance == 0) return distance;
+            }
+            return bestDistance;
+        }
+
+        private struct KeyMatch()
+        {
+            public int Key { get; private set; } = -1;
+            public double Distance { get; private set; } = KeyMatchThreshold;
+            private double runnerUp = KeyMatchThreshold + KeyMatchMargin;
+
+            public readonly bool HasCandidate => Key >= 0;
+            public readonly bool IsConfident => HasCandidate && runnerUp >= Distance + KeyMatchMargin;
+            public readonly double SearchLimit => Math.Min(runnerUp, Distance + KeyMatchMargin);
+
+            public void Consider(int key, double distance)
+            {
+                if (distance < Distance)
+                {
+                    if (HasCandidate)
+                        runnerUp = Distance;
+                    Distance = distance;
+                    Key = key;
+                }
+                else if (distance < runnerUp)
+                {
+                    runnerUp = distance;
+                }
+            }
         }
     }
 }

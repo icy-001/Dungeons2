@@ -53,10 +53,14 @@ namespace Dungeons2
                 }
             }
 
-            return count == 0 ? 0 : (double)total / count;
+            // A transparent placeholder contains no pixels that can establish a match.
+            return count == 0 ? threshold : (double)total / count;
         }
 
-        public bool IsExactMatch(RawImageView template, int start_x, int start_y)
+        public bool IsExactMatch(RawImageView template, int start_x, int start_y) =>
+            MatchesTemplate(template, start_x, start_y, channelTolerance: 0);
+
+        internal bool MatchesTemplate(RawImageView template, int start_x, int start_y, int channelTolerance)
         {
             if (start_x < 0 || start_y < 0 || start_x + template.Width > Width || start_y + template.Height > Height)
                 return false;
@@ -72,13 +76,19 @@ namespace Dungeons2
                 for (int i = 0; i < tmplRow.Length; i++)
                 {
                     uint tmplPixel = tmplRow[i];
-                    if ((tmplPixel >> 24) == 255 && imgRow[i] != tmplPixel)
+                    if ((tmplPixel >> 24) == 255 && !PixelMatches(imgRow[i], tmplPixel, channelTolerance))
                         return false;
                 }
             }
 
             return true;
         }
+
+        internal static bool PixelMatches(uint pixel, uint template, int channelTolerance) =>
+            pixel == template || (channelTolerance > 0 &&
+                Math.Abs((int)(pixel & 255) - (int)(template & 255)) <= channelTolerance &&
+                Math.Abs((int)((pixel >> 8) & 255) - (int)((template >> 8) & 255)) <= channelTolerance &&
+                Math.Abs((int)((pixel >> 16) & 255) - (int)((template >> 16) & 255)) <= channelTolerance);
 
         /// <summary>
         /// Returns true if the template matches the image at the corresponding offset; otherwise false.

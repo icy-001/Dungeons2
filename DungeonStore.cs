@@ -17,6 +17,11 @@ namespace Dungeons2
     {
         public static DungeonStore Instance { get; } = new();
 
+        [ObservableProperty]
+        public partial string MapKeyDistances { get; set; } = "No map capture";
+        [ObservableProperty]
+        public partial string KeybagKeyDistances { get; set; } = "No keybag capture";
+
         /// <summary>
         /// Gets or sets the key mask representing the keys collected in the dungeon.
         /// </summary>

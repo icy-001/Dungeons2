@@ -13,6 +13,9 @@ namespace Dungeons2.Views
         public HomeView()
         {
             InitializeComponent();
+#if DEBUG
+            KeyDistancePanel.Visibility = System.Windows.Visibility.Visible;
+#endif
         }
 
         protected override void OnKeyDown(KeyEventArgs e)

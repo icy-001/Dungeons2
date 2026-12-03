@@ -66,7 +66,8 @@
     <EmbeddedResource Include="Images\critical_rooms.png" />
     <EmbeddedResource Include="Images\highlighted_keys.png" />
     <EmbeddedResource Include="Images\hud_marker.png" />
-    <EmbeddedResource Include="Images\keys.png" />
+    <EmbeddedResource Include="Images\keybag_keys.png" />
+    <EmbeddedResource Include="Images\map_keys.png" />
     <EmbeddedResource Include="Images\mystery.png" />
     <EmbeddedResource Include="Images\rooms.png" />
     <EmbeddedResource Include="Images\map_marker.png" />

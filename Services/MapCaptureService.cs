@@ -66,18 +66,35 @@ namespace Dungeons2.Services
         void DoCapture()
         {
             if (!GameCapture.Instance.IsActive)
+            {
+#if DEBUG
+                ClearKeyDistances();
+#endif
                 return;
+            }
             using var keybagFrame = GameCapture.CaptureMapKeybag();
             if (keybagFrame.Width == 0 || keybagFrame.Height == 0)
+            {
+#if DEBUG
+                ClearKeyDistances();
+#endif
                 return;
+            }
 
             var mapKeybagImage = RawImageView.FromFrame(keybagFrame);
+#if DEBUG
+            MapHudReader reader = new(mapKeybagImage) { MapKeyMatches = [], KeybagKeyMatches = [] };
+#else
             MapHudReader reader = new(mapKeybagImage);
+#endif
 
             bool hasMap = DungeonStore.IsMapFound = reader.HasMap();
             DungeonStore.IsKeybagFound = reader.HasHud();
             if (!hasMap)
             {
+#if DEBUG
+                ClearKeyDistances();
+#endif
                 DungeonStore.CurrentKeybag = null;
                 bool winterfaceSuccess = TryProcessWinterface(out bool winterfaceFound);
 
@@ -122,6 +139,12 @@ namespace Dungeons2.Services
             else if (DungeonStore.IsKeybagFound)
                 currentKeybag = newKeymask = reader.ReadKeybag();
             DungeonStore.CurrentKeybag = currentKeybag;
+#if DEBUG
+            DungeonStore.MapKeyDistances = FormatKeyDistances(reader.MapKeyMatches!);
+            DungeonStore.KeybagKeyDistances = currentKeybag.HasValue
+                ? FormatKeyDistances(reader.KeybagKeyMatches!)
+                : "No keybag capture";
+#endif
             ulong keymaskDelta = newKeymask & ~DungeonStore.KeyMask;
             bool changed = mapChanged || keymaskDelta != 0;
             if (newRoomCount > DungeonStore.RoomCount)
@@ -164,6 +187,17 @@ namespace Dungeons2.Services
             }
             DungeonStore.UpdateMapImage(mapKeybagImage);
         }
+
+#if DEBUG
+        private static string FormatKeyDistances(List<string> matches) =>
+            matches.Count == 0 ? "No matches" : string.Join(Environment.NewLine, matches);
+
+        private static void ClearKeyDistances()
+        {
+            DungeonStore.MapKeyDistances = "No map capture";
+            DungeonStore.KeybagKeyDistances = "No keybag capture";
+        }
+#endif
 
         private bool TryProcessWinterface(out bool winterfaceFound)
         {

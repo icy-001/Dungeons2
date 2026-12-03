@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.Windows.Media;
+﻿using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Windows.Graphics;
 
@@ -12,7 +11,7 @@ namespace Dungeons2
         public const int KeybagKeyWidth = 18, KeybagKeyHeight = 16;
         public const int MapKeyWidth = 24, MapKeyHeight = 24;
         public const int HighlightedKeyWidth = 29, HighlightedKeyHeight = 29;
-        public const int KeybagPadding = 2;
+        public const int SkillIconWidth = 29, SkillIconHeight = 29;
         public const int MapMarkerWidth = 15, MapMarkerHeight = 15;
         public const int WinterfaceMarkerWidth = 56, WinterfaceMarkerHeight = 10;
         public const int PlayerDotWidth = 9, PlayerDotHeight = 9;
@@ -85,14 +84,10 @@ namespace Dungeons2
             {
                 if (_isInitialized) return;
 
-                uint[][] keys = SpriteLoader.LoadSpriteSheet("Dungeons2.Images.keys.png", 8, 8, 36, 32);
-                Debug.Assert(keys.Length == 64);
-
-                for (int i = 0; i < 64; ++i)
-                {
-                    KeybagKeys[i] = ImageScaler.BilinearScale(keys[i], 36, 32, KeybagKeyWidth, KeybagKeyHeight);
-                    MapKeys[i] = ImageScaler.BilinearScale(keys[i], 36, 32, MapKeyWidth, MapKeyHeight, 1);
-                }
+                // Exported key sheets use color rows and shape columns, matching GetKeyName.
+                SpriteLoader.LoadSpriteSheet("Dungeons2.Images.keybag_keys.png", 8, 8, KeybagKeyWidth, KeybagKeyHeight).CopyTo(KeybagKeys, 0);
+                SpriteLoader.LoadSpriteSheet("Dungeons2.Images.map_keys.png", 8, 8, MapKeyWidth, MapKeyHeight).CopyTo(MapKeys, 0);
+                SpriteLoader.LoadSpriteSheet("Dungeons2.Images.highlighted_keys.png", 8, 8, HighlightedKeyWidth, HighlightedKeyHeight).CopyTo(HighlightedKeys, 0);
 
                 uint[][] rooms = SpriteLoader.LoadSpriteSheet("Dungeons2.Images.rooms.png", 1, 16, 32, 32);
                 for (int i = 0; i < 16; ++i)
@@ -139,12 +134,10 @@ namespace Dungeons2
                     bitmap.Freeze();
                     PlayerDotBitmaps[i] = bitmap;
                 }
-                SpriteLoader.LoadSpriteSheet("Dungeons2.Images.highlighted_keys.png", 8, 8, HighlightedKeyWidth, HighlightedKeyHeight).CopyTo(HighlightedKeys, 0);
-
-                uint[][] skillIcons = SpriteLoader.LoadSpriteSheet("Dungeons2.Images.skills.png", 1, 18, HighlightedKeyWidth, HighlightedKeyHeight);
+                uint[][] skillIcons = SpriteLoader.LoadSpriteSheet("Dungeons2.Images.skills.png", 1, SkillDoors.Length, SkillIconWidth, SkillIconHeight);
                 for (int i = 0; i < skillDoorData.Length; ++i)
                 {
-                    SkillDoors[i] = new(skillDoorData[i].Item1, skillDoorData[i].Item2, new(skillIcons[i], HighlightedKeyWidth, HighlightedKeyHeight));
+                    SkillDoors[i] = new(skillDoorData[i].Item1, skillDoorData[i].Item2, new(skillIcons[i], SkillIconWidth, SkillIconHeight));
                 }
 
                 var baseOverlay = SpriteLoader.LoadSprite("Dungeons2.Images.base_overlay.png");
