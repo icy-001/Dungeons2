@@ -2,7 +2,7 @@
 
 A real-time overlay for Dungeoneering in RuneScape 3. It automatically captures the game window, reads the in-game minimap and HUD, and provides players with a live annotated map, floor analytics, and performance tracking.
 
-> ⚠️ Early development (v0.2.6)
+> ⚠️ Early development (v0.2.8)
 
 ---
 

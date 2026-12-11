@@ -4,16 +4,19 @@ using System.Windows.Media.Imaging;
 
 namespace Dungeons2
 {
-    public readonly ref struct RawImageView(Span<uint> pixels, int width, int height)
+    public readonly ref struct RawImageView(Span<uint> pixels, int width, int height, int rowStride)
     {
+        public RawImageView(Span<uint> pixels, int width, int height) : this(pixels, width, height, width) { }
+
         public readonly Span<uint> Pixels = pixels;
         public readonly int Width = width;
         public readonly int Height = height;
+        public readonly int RowStride = rowStride;
         public uint this[int x, int y] => Pixels[GetPixelIndex(x, y)];
 
         public Color GetColor(int x, int y) => Color.FromArgb((int)this[x, y]);
 
-        public int GetPixelIndex(int x, int y) => y * Width + x;
+        public int GetPixelIndex(int x, int y) => y * RowStride + x;
 
         public double MatchDistance(RawImageView template, int start_x, int start_y, double threshold = double.MaxValue)
         {
@@ -109,7 +112,7 @@ namespace Dungeons2
 
         public BitmapSource ToBitmapSource()
         {
-            int stride = Width * sizeof(uint);
+            int stride = RowStride * sizeof(uint);
             unsafe
             {
                 fixed (uint* pPixels = Pixels)
@@ -117,6 +120,20 @@ namespace Dungeons2
             }
         }
 
-        public static RawImageView FromFrame(FrameAccess frame) => new(frame.Map.AsSpan<uint>((int)frame.Map.DepthPitch / 4), (int)(frame.Map.RowPitch / 4), frame.Height);
+        public RawImage ToRawImage()
+        {
+            uint[] packedPixels = new uint[checked(Width * Height)];
+            for (int y = 0; y < Height; y++)
+                Pixels.Slice(y * RowStride, Width).CopyTo(packedPixels.AsSpan(y * Width, Width));
+            return new(packedPixels, Width, Height);
+        }
+
+        public static RawImageView FromFrame(FrameAccess frame)
+        {
+            // D3D11 exposes the byte stride of each row. DepthPitch describes depth slices.
+            int height = frame.Height;
+            int rowStride = checked((int)frame.Map.RowPitch) / sizeof(uint);
+            return new(frame.Map.AsSpan<uint>(checked(rowStride * height)), frame.Width, height, rowStride);
+        }
     }
 }

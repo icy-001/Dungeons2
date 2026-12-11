@@ -188,29 +188,38 @@ namespace Dungeons2.ViewModels
             if (roomTicks.Count == 0)
                 return plot;
 
-            // All room ticks are positive, so a sum above the graph's upper bound
-            // can never contribute to its CDF. Discard that tail during convolution,
-            // retaining the original probabilities (do not renormalize the prefix).
+            // Keep sums beyond the chart in a single overflow bucket. This preserves
+            // small upper-tail probabilities without subtracting them from 1.
             const int maximumTotalTicks = FloorTimeCdfPlot.MaximumDisplayedTicks;
+            const int overflow = maximumTotalTicks + 1;
             var counts = new int[maximumTotalTicks + 1];
+            int overflowCount = 0;
             foreach (int ticks in roomTicks)
                 if (ticks <= maximumTotalTicks)
                     counts[ticks]++;
+                else
+                    overflowCount++;
 
-            var sumDistribution = new double[maximumTotalTicks + 1];
-            var nextDistribution = new double[maximumTotalTicks + 1];
-            var floorTimeDistribution = new double[maximumTotalTicks + 1];
+            var sumDistribution = new double[overflow + 1];
+            var nextDistribution = new double[overflow + 1];
+            var floorTimeDistribution = new double[overflow + 1];
+            var tails = new double[overflow + 1];
             sumDistribution[0] = 1;
 
             for (int roomCount = 1; roomCount <= 64; roomCount++)
             {
                 Array.Clear(nextDistribution);
+                tails[overflow] = sumDistribution[overflow];
+                for (int ticks = maximumTotalTicks; ticks >= 0; ticks--)
+                    tails[ticks] = sumDistribution[ticks] + tails[ticks + 1];
+                nextDistribution[overflow] = tails[0] * overflowCount / roomTicks.Count;
                 for (int ticks = 1; ticks <= maximumTotalTicks; ticks++)
                 {
                     if (counts[ticks] == 0)
                         continue;
 
                     double probability = (double)counts[ticks] / roomTicks.Count;
+                    nextDistribution[overflow] += tails[overflow - ticks] * probability;
                     for (int totalTicks = ticks; totalTicks <= maximumTotalTicks; totalTicks++)
                         nextDistribution[totalTicks] += sumDistribution[totalTicks - ticks] * probability;
                 }
@@ -220,7 +229,7 @@ namespace Dungeons2.ViewModels
                     continue;
 
                 double roomCountProbability = roomCount is >= 54 and <= 60 ? 37.0 / 315 : 1.0 / 45;
-                for (int totalTicks = 0; totalTicks <= maximumTotalTicks; totalTicks++)
+                for (int totalTicks = 0; totalTicks <= overflow; totalTicks++)
                     floorTimeDistribution[totalTicks] += roomCountProbability * sumDistribution[totalTicks];
             }
 
@@ -299,7 +308,11 @@ namespace Dungeons2.ViewModels
         private const double BottomMargin = 38;
         private const int MinimumDisplayedTicks = 400; // 4:00 at 0.6 seconds per tick.
         internal const int MaximumDisplayedTicks = 900; // 9:00 at 0.6 seconds per tick.
+        private const int MinimumSeconds = MinimumDisplayedTicks * 3 / 5;
+        private const int MaximumSeconds = MaximumDisplayedTicks * 3 / 5;
         private double[] _cumulativeProbabilities = [];
+        private double[] _upperTailProbabilities = [];
+        private int _medianTick = -1;
 
         public string Title { get; } = title;
         public string Detail => $"{RoomSampleDetail}   Average recorded floor time: {FormatAverageFloorTime(averageFloorTime)}";
@@ -307,6 +320,37 @@ namespace Dungeons2.ViewModels
         public string MinimumTimeLabel => "4:00";
         public string MaximumTimeLabel => "9:00";
         public bool HasDistribution => _cumulativeProbabilities.Length > 0;
+
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(TimeOdds))]
+        public partial string TimeInput { get; set; } = "6:00";
+
+        public string TimeOdds
+        {
+            get
+            {
+                if (!HasDistribution)
+                    return "No floor-time distribution for this theme.";
+
+                string input = TimeInput.Trim();
+                if (input.Length != 4 || input[1] != ':' || !char.IsAsciiDigit(input[0]) ||
+                    !char.IsAsciiDigit(input[2]) || !char.IsAsciiDigit(input[3]) || input[2] > '5')
+                    return "Enter a time from 4:00 to 9:00 in m:ss format.";
+
+                int seconds = (input[0] - '0') * 60 + (input[2] - '0') * 10 + input[3] - '0';
+                if (seconds is < MinimumSeconds or > MaximumSeconds)
+                    return "Enter a time from 4:00 to 9:00.";
+
+                bool aboveMedian = _medianTick >= 0 && seconds * 5 > _medianTick * 3;
+                // Compare integer units to keep exact tick boundaries inclusive.
+                double probability = aboveMedian
+                    ? _upperTailProbabilities[(seconds * 5 + 2) / 3]
+                    : CdfAtSecond(seconds);
+                string direction = aboveMedian ? "or slower" : "or faster";
+                return probability > 0
+                    ? $"1 in {1.0 / probability:G4} for {input} {direction}"
+                    : $"0% chance of {input} {direction}";
+            }
+        }
 
         [ObservableProperty]
         public partial double HoverMarkerLeft { get; set; }
@@ -328,8 +372,7 @@ namespace Dungeons2.ViewModels
 
         public void SetDistribution(IReadOnlyList<double> probabilities)
         {
-            // Input is a prefix of an already normalized PMF. Its missing mass
-            // belongs beyond the visible range, including when the prefix is all zero.
+            // The last bucket holds all modeled times beyond the displayed range.
             CdfPoints.Clear();
             _cumulativeProbabilities = new double[Math.Min(probabilities.Count, MaximumDisplayedTicks + 1)];
             double runningProbability = 0;
@@ -338,6 +381,17 @@ namespace Dungeons2.ViewModels
                 runningProbability += probabilities[totalTicks];
                 _cumulativeProbabilities[totalTicks] = Math.Clamp(runningProbability, 0, 1);
             }
+            _medianTick = Array.FindIndex(_cumulativeProbabilities, probability => probability >= 0.5);
+            _upperTailProbabilities = new double[MaximumDisplayedTicks + 1];
+            double upperTail = 0;
+            for (int tick = probabilities.Count - 1; tick >= 0; tick--)
+            {
+                upperTail += probabilities[tick];
+                if (tick <= MaximumDisplayedTicks)
+                    _upperTailProbabilities[tick] = Math.Clamp(upperTail, 0, 1);
+            }
+            OnPropertyChanged(nameof(HasDistribution));
+            OnPropertyChanged(nameof(TimeOdds));
             if (!HasDistribution)
                 return;
 
@@ -376,20 +430,21 @@ namespace Dungeons2.ViewModels
             double plotRight = ChartWidth - RightMargin;
             double x = Math.Clamp(canvasX, LeftMargin, plotRight);
             double normalizedX = (x - LeftMargin) / (plotRight - LeftMargin);
-            double exactTicks = MinimumDisplayedTicks + normalizedX *
-                (MaximumDisplayedTicks - MinimumDisplayedTicks);
-            int cdfIndex = Math.Min((int)Math.Floor(exactTicks), _cumulativeProbabilities.Length - 1);
-            double probability = cdfIndex < 0 ? 0 : _cumulativeProbabilities[cdfIndex];
+            int seconds = MinimumSeconds + (int)Math.Round(normalizedX * (MaximumSeconds - MinimumSeconds));
+            x = LeftMargin + (plotRight - LeftMargin) * (seconds - MinimumSeconds) / (MaximumSeconds - MinimumSeconds);
+            double probability = CdfAtSecond(seconds);
             double plotHeight = ChartHeight - TopMargin - BottomMargin;
-            double seconds = exactTicks * 0.6;
 
             HoverMarkerLeft = x - 4.5;
             HoverMarkerTop = TopMargin + (1 - probability) * plotHeight - 4.5;
             HoverCalloutLeft = x <= ChartWidth - RightMargin - 145 ? x + 12 : x - 142;
             HoverCalloutTop = HoverMarkerTop >= 62 ? HoverMarkerTop - 56 : HoverMarkerTop + 15;
-            HoverTooltip = $"Time: {(int)(seconds / 60)}:{seconds % 60:00.0}\nProbability: {probability:P3}";
+            HoverTooltip = $"Time: {seconds / 60}:{seconds % 60:00}\nProbability: {probability:P3}";
             HoverMarkerVisibility = Visibility.Visible;
         }
+
+        private double CdfAtSecond(int seconds) =>
+            _cumulativeProbabilities[Math.Min(seconds * 5 / 3, _cumulativeProbabilities.Length - 1)];
 
         public void ClearHover()
         {

@@ -108,7 +108,7 @@ namespace Dungeons2
                 destStride = MapImage.BackBufferStride;
             });
 
-            int sourceStride = image.Width * sizeof(uint);
+            int sourceStride = image.RowStride * sizeof(uint);
 
             int copyWidth = Math.Min(image.Width, destWidth);
             int copyHeight = Math.Min(image.Height, destHeight);
@@ -139,6 +139,12 @@ namespace Dungeons2
         }
 
         public int[] VisitedCounts => Map.VisitedCounts;
+
+        internal static double CalculateLiveRpm(int roomCount, double elapsedMinutes)
+        {
+            const double baseMinutes = 2.0 / 60;
+            return elapsedMinutes > baseMinutes && roomCount > 1 ? (roomCount - 1) / (elapsedMinutes - baseMinutes) : 0;
+        }
 
         public void UpdateAnnotatedMapImage()
         {

@@ -2,6 +2,8 @@
 using System.Diagnostics;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using Dungeons2.ViewModels;
 
 namespace Dungeons2.Views
 {
@@ -10,12 +12,30 @@ namespace Dungeons2.Views
     /// </summary>
     public partial class HomeView : UserControl
     {
+        private readonly DispatcherTimer _metricsTimer = new(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
+
         public HomeView()
         {
             InitializeComponent();
+            _metricsTimer.Tick += (_, _) => RefreshLiveMetrics();
+            Loaded += (_, _) =>
+            {
+                RefreshLiveMetrics();
+                _metricsTimer.Start();
+            };
+            Unloaded += (_, _) => _metricsTimer.Stop();
 #if DEBUG
             KeyDistancePanel.Visibility = System.Windows.Visibility.Visible;
 #endif
+        }
+
+        private void RefreshLiveMetrics()
+        {
+            if (DataContext is HomeViewModel viewModel)
+                viewModel.RefreshLiveMetrics();
         }
 
         protected override void OnKeyDown(KeyEventArgs e)

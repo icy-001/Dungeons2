@@ -26,6 +26,7 @@ namespace Dungeons2.Services
                     field = value;
                     GameCapture.SetTarget(value);
 
+                    ClearLiveCaptureStatus();
                     DungeonStore.KeyMask = 0;
                     DungeonStore.IsActive = false;
                     _lastWinterfaceDetectionAttempt = DateTimeOffset.MinValue;
@@ -52,6 +53,7 @@ namespace Dungeons2.Services
                     catch (Exception e) when (Dungeons2.GameCapture.IsCaptureError(e))
                     {
                         GameCapture.RequestRecovery(e);
+                        ClearLiveCaptureStatus();
                     }
                 }
             }
@@ -65,19 +67,10 @@ namespace Dungeons2.Services
 
         void DoCapture()
         {
-            if (!GameCapture.Instance.IsActive)
-            {
-#if DEBUG
-                ClearKeyDistances();
-#endif
-                return;
-            }
             using var keybagFrame = GameCapture.CaptureMapKeybag();
             if (keybagFrame.Width == 0 || keybagFrame.Height == 0)
             {
-#if DEBUG
-                ClearKeyDistances();
-#endif
+                ClearLiveCaptureStatus();
                 return;
             }
 
@@ -188,6 +181,16 @@ namespace Dungeons2.Services
             DungeonStore.UpdateMapImage(mapKeybagImage);
         }
 
+        private static void ClearLiveCaptureStatus()
+        {
+            DungeonStore.IsMapFound = false;
+            DungeonStore.IsKeybagFound = false;
+            DungeonStore.CurrentKeybag = null;
+#if DEBUG
+            ClearKeyDistances();
+#endif
+        }
+
 #if DEBUG
         private static string FormatKeyDistances(List<string> matches) =>
             matches.Count == 0 ? "No matches" : string.Join(Environment.NewLine, matches);
@@ -288,7 +291,7 @@ namespace Dungeons2.Services
             FileSafety.Try("Saving floor JSON log", () => FloorHistoryLoader.Append("floors.jsonl", floorData));
             FileSafety.Try("Saving map image", () => ImageWriter.SaveToPng(DungeonStore.MapImage,
                 Path.Combine(Settings.Instance.MapSaveLocation, $"{floorData.Timestamp:yyyy-MM-dd HH-mm-ss}.png")));
-            RawImage raw = new(reader.Image.Pixels.ToArray(), reader.Image.Width, reader.Image.Height);
+            RawImage raw = reader.Image.ToRawImage();
             FileSafety.Try("Saving winterface image", () => ImageWriter.SaveCroppedToPng(raw,
                 Path.Combine(Settings.Instance.WinterfaceSaveLocation, $"{floorData.Timestamp:yyyy-MM-dd HH-mm-ss}.png"),
                 0, 0, WinterfaceReader.WinterfaceWidth, WinterfaceReader.WinterfaceHeight));

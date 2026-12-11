@@ -152,7 +152,7 @@ namespace Dungeons2
             var elapsed = DateTimeOffset.Now - DungeonStore.FloorStartTime;
             if (elapsed.TotalMilliseconds < 0)
                 return;
-            double rpm = CalculateRpm(c, elapsed.TotalMinutes);
+            double rpm = Dungeons2.DungeonStore.CalculateLiveRpm(c, elapsed.TotalMinutes);
             double targetRpm = DungeonStore.Map.PlayerCount > 0 && DungeonStore.Map.PlayerCount <= Settings.Instance.AverageRpms.Length
                 ? Settings.Instance.AverageRpms[DungeonStore.Map.PlayerCount - 1]
                 : 0;
@@ -256,10 +256,5 @@ namespace Dungeons2
             return Color.FromRgb(r, g, b);
         }
 
-        static double CalculateRpm(int roomCount, double elapsedMinutes)
-        {
-            const double baseMinutes = 2.0 / 60;
-            return elapsedMinutes < baseMinutes ? 0 : (roomCount - 1) / (elapsedMinutes - baseMinutes);
-        }
     }
 }

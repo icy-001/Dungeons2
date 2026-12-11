@@ -167,6 +167,18 @@
               </Border>
             </Canvas>
           </Grid>
+          <StackPanel Width="520" Margin="0,16,0,0">
+            <Label Content="Floor time (m:ss)" Target="{Binding ElementName=FloorTimeInput}"
+                   Foreground="#BBBBBB" Padding="0" Margin="0,0,0,6"/>
+            <WrapPanel>
+              <TextBox x:Name="FloorTimeInput" Width="76" Padding="6,4" Margin="0,0,12,0"
+                       Text="{Binding TimeInput, UpdateSourceTrigger=PropertyChanged}"
+                       IsEnabled="{Binding HasDistribution}"
+                       Background="#252529" Foreground="White" CaretBrush="White" BorderBrush="#555"/>
+              <TextBlock Text="{Binding TimeOdds}" Foreground="#E0E0E0" VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite"/>
+            </WrapPanel>
+          </StackPanel>
         </StackPanel>
       </Border>
     </DataTemplate>
