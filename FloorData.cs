@@ -50,7 +50,7 @@ namespace Dungeons2
         [JsonIgnore]
         public int CriticalKeyCount => Map?.ComputeCriticalStats().KeyCount ?? 0;
         [JsonIgnore]
-        public ExtendedDeadEnds DeadEndCountExtended => Map?.DeadEndCountExtended() ?? new();
+        public ExtendedDeadEnds DeadEndCountExtended => IsSolo && Map is { PlayerCount: 1 } ? Map.DeadEndCountExtended() : default;
         [JsonIgnore]
         public int Depth => Map?.ComputeDepth() ?? 0;
         [JsonIgnore]
