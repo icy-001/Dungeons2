@@ -19,9 +19,9 @@ namespace Dungeons2
         public const int SkillOffsetX = 1, SkillOffsetY = 2;
         public const int HudStartY = MapHeight;
         internal const int HudMarkerChannelTolerance = 1;
-        private const double KeyMatchThreshold = 400;
+        private const double KeyMatchThreshold = 500;
         private const double KeyMatchMargin = 40;
-        private const double SkillMatchThreshold = 400;
+        private const double SkillMatchThreshold = 500;
         public static readonly Color MapCornerColorMin = Color.FromArgb(100, 87, 65);
         public static readonly Color MapCornerColorMax = Color.FromArgb(117, 104, 83);
         public static readonly uint BaseColor = (uint)Color.FromArgb(150, 145, 105).ToArgb();
@@ -140,7 +140,7 @@ namespace Dungeons2
             {
                 // Both renderings describe the same key, so they count as one candidate.
                 double distance = Math.Min(
-                    Image.MatchDistance(Registry.GetMapKey(k), x + MapKeyOffsetX, y + MapKeyOffsetY, match.SearchLimit),
+                    Image.MatchDistance(Registry.GetMapKeyTemplate(k), x + MapKeyOffsetX, y + MapKeyOffsetY, match.SearchLimit),
                     Image.MatchDistance(Registry.GetHighlightedMapKey(k), x + HighlightedMapKeyOffsetX, y + HighlightedMapKeyOffsetY, match.SearchLimit));
                 match.Consider(k, distance);
             }

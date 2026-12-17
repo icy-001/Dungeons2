@@ -8,12 +8,11 @@ namespace Dungeons2.ViewModels
 {
     public partial class StatsViewModel : ObservableObject
     {
-        private static readonly string[] ThemeNames = ["Frozen", "Abandoned 1", "Furnished", "Abandoned 2", "Occult", "Warped"];
         public ObservableCollection<FloorMetricHistogram> Histograms { get; } = [];
         public ObservableCollection<FloorTimeCdfPlot> FloorTimeCdfPlots { get; } = [];
         public ObservableCollection<ScatterPlot> ScatterPlots { get; } = [];
 
-        public IReadOnlyList<string> Themes { get; } = Array.AsReadOnly(ThemeNames);
+        public IReadOnlyList<string> Themes => FloorThemes.Names;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(RoomTimeCharts))]
@@ -23,12 +22,12 @@ namespace Dungeons2.ViewModels
         public partial int SelectedSectionIndex { get; set; }
 
         public IEnumerable<object> RoomTimeCharts =>
-            SelectedThemeIndex >= 0 && SelectedThemeIndex < ThemeNames.Length &&
+            SelectedThemeIndex >= 0 && SelectedThemeIndex < Themes.Count &&
             SelectedThemeIndex < Histograms.Count && SelectedThemeIndex < FloorTimeCdfPlots.Count
                 ? [Histograms[SelectedThemeIndex], FloorTimeCdfPlots[SelectedThemeIndex]]
                 : [];
 
-        public IEnumerable<object> MiscellaneousCharts => Histograms.Skip(ThemeNames.Length).Cast<object>().Concat(ScatterPlots);
+        public IEnumerable<object> MiscellaneousCharts => Histograms.Skip(Themes.Count).Cast<object>().Concat(ScatterPlots);
 
         [ObservableProperty]
         public partial string Summary { get; set; } = "No eligible floors recorded yet.";
@@ -37,23 +36,6 @@ namespace Dungeons2.ViewModels
         {
             DungeonStore.Instance.FloorHistory.CollectionChanged += OnFloorHistoryChanged;
             RefreshHistograms();
-        }
-
-        private static int GetThemeIndex(FloorData floor)
-        {
-            if (floor.IsPartial || floor.PartySize != 1 || floor.Bonus != 1 || floor.Size != "Large")
-                return -1;
-
-            return floor.FloorNumber switch
-            {
-                <= 11 => 0,
-                <= 17 => 1,
-                <= 29 => 2,
-                <= 35 => 3,
-                <= 47 => 4,
-                <= 60 => 5,
-                _ => -1
-            };
         }
 
         private void OnFloorHistoryChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -66,22 +48,22 @@ namespace Dungeons2.ViewModels
 
             var affectedThemes = (e.OldItems?.Cast<FloorData>() ?? [])
                 .Concat(e.NewItems?.Cast<FloorData>() ?? [])
-                .Select(GetThemeIndex).Where(theme => theme >= 0).ToHashSet();
+                .Select(FloorThemes.GetEligibleThemeIndex).Where(theme => theme >= 0).ToHashSet();
             if (affectedThemes.Count > 0)
                 RefreshHistograms(affectedThemes);
         }
 
         private void RefreshHistograms(HashSet<int>? affectedThemes = null)
         {
-            var floorsByTheme = ThemeNames.Select(_ => new List<FloorData>()).ToArray();
+            var floorsByTheme = Themes.Select(_ => new List<FloorData>()).ToArray();
             foreach (var floor in DungeonStore.Instance.FloorHistory)
             {
-                int theme = GetThemeIndex(floor);
+                int theme = FloorThemes.GetEligibleThemeIndex(floor);
                 if (theme >= 0)
                     floorsByTheme[theme].Add(floor);
             }
 
-            for (int theme = 0; theme < ThemeNames.Length; theme++)
+            for (int theme = 0; theme < Themes.Count; theme++)
             {
                 if (affectedThemes is not null && !affectedThemes.Contains(theme))
                     continue;
@@ -89,14 +71,14 @@ namespace Dungeons2.ViewModels
                 var floors = floorsByTheme[theme];
                 var ticks = floors.SelectMany(floor => floor.RoomTicks)
                     .Select(split => split.Ticks).Where(value => value > 1).ToList();
-                SetItem(Histograms, theme, CreateHistogram($"{ThemeNames[theme]} room ticks", ticks, floors.Count));
-                SetItem(FloorTimeCdfPlots, theme, CreateFloorTimeCdf($"{ThemeNames[theme]} floor time CDF", ticks, AverageFloorTime(floors)));
+                SetItem(Histograms, theme, CreateHistogram($"{Themes[theme]} room ticks", ticks, floors.Count));
+                SetItem(FloorTimeCdfPlots, theme, CreateFloorTimeCdf($"{Themes[theme]} floor time CDF", ticks, AverageFloorTime(floors)));
             }
 
             RefreshMiscellaneousMetrics(floorsByTheme.SelectMany(floors => floors));
 
-            int totalTicks = Histograms.Take(ThemeNames.Length).Sum(histogram => histogram.SampleCount);
-            int totalFloors = Histograms.Take(ThemeNames.Length).Sum(histogram => histogram.FloorCount ?? 0);
+            int totalTicks = Histograms.Take(Themes.Count).Sum(histogram => histogram.SampleCount);
+            int totalFloors = Histograms.Take(Themes.Count).Sum(histogram => histogram.FloorCount ?? 0);
             Summary = totalFloors == 0
                 ? "No fully completed solo large floors have been recorded yet."
                 : $"Showing {totalTicks} room ticks from {totalFloors} fully completed solo large floors across all themes.";
@@ -131,7 +113,7 @@ namespace Dungeons2.ViewModels
                     floor.DeadEndCountExtended
                 };
             }).ToList();
-            int index = ThemeNames.Length;
+            int index = Themes.Count;
             SetItem(Histograms, index++, CreateHistogram("Key count", metrics.Select(floor => floor.KeyCount)));
             SetItem(Histograms, index++, CreateHistogram("Critical key count", metrics.Select(floor => floor.CriticalKeyCount)));
             SetItem(Histograms, index++, CreateHistogram("Bonus key count", metrics.Select(floor => floor.KeyCount - floor.CriticalKeyCount)));

@@ -18,6 +18,8 @@ namespace Dungeons2
         [ObservableProperty] public partial string MapSaveLocation { get; set; } = "Maps";
         [ObservableProperty] public partial string WinterfaceSaveLocation { get; set; } = "Winterfaces";
         [ObservableProperty] public partial double[] AverageRpms { get; set; } = [8.4, 13, 16, 18, 20];
+        internal const string DefaultFloorTimeGoal = "6:00";
+        public string FloorTimeGoal { get; set; } = DefaultFloorTimeGoal;
         [ObservableProperty] public partial bool LogToSheet { get; set; }
         [ObservableProperty] public partial string SpreadsheetId { get; set; } = string.Empty;
         [ObservableProperty] public partial string SpreadsheetName { get; set; } = string.Empty;

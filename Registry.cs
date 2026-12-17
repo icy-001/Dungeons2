@@ -22,6 +22,7 @@ namespace Dungeons2
         public static readonly string[] Shapes = ["t", "d", "r", "p", "co", "cr", "w", "s"];
 
         public readonly uint[][] MapKeys = new uint[64][];
+        private readonly uint[][] _mapKeyTemplates = new uint[64][];
         public readonly uint[][] KeybagKeys = new uint[64][];
         public readonly uint[][] HighlightedKeys = new uint[64][];
         public readonly uint[][] RoomSignatures = new uint[16][];
@@ -87,6 +88,14 @@ namespace Dungeons2
                 // Exported key sheets use color rows and shape columns, matching GetKeyName.
                 SpriteLoader.LoadSpriteSheet("Dungeons2.Images.keybag_keys.png", 8, 8, KeybagKeyWidth, KeybagKeyHeight).CopyTo(KeybagKeys, 0);
                 SpriteLoader.LoadSpriteSheet("Dungeons2.Images.map_keys.png", 8, 8, MapKeyWidth, MapKeyHeight).CopyTo(MapKeys, 0);
+                // The wedge's bottom edge varies between renders. Mask it only for matching.
+                MapKeys.CopyTo(_mapKeyTemplates, 0);
+                for (int i = 0; i < MapKeys.Length; ++i)
+                {
+                    if (Shapes[i % Shapes.Length] != "w") continue;
+                    _mapKeyTemplates[i] = (uint[])MapKeys[i].Clone();
+                    Array.Clear(_mapKeyTemplates[i], 18 * MapKeyWidth, MapKeyWidth);
+                }
                 SpriteLoader.LoadSpriteSheet("Dungeons2.Images.highlighted_keys.png", 8, 8, HighlightedKeyWidth, HighlightedKeyHeight).CopyTo(HighlightedKeys, 0);
 
                 uint[][] rooms = SpriteLoader.LoadSpriteSheet("Dungeons2.Images.rooms.png", 1, 16, 32, 32);
@@ -152,6 +161,8 @@ namespace Dungeons2
         public RawImageView GetKeybagKey(int index) => new(KeybagKeys[index], KeybagKeyWidth, KeybagKeyHeight);
 
         public RawImageView GetMapKey(int index) => new(MapKeys[index], MapKeyWidth, MapKeyHeight);
+
+        public RawImageView GetMapKeyTemplate(int index) => new(_mapKeyTemplates[index], MapKeyWidth, MapKeyHeight);
 
         public RawImageView GetHighlightedMapKey(int index) => new(HighlightedKeys[index], HighlightedKeyWidth, HighlightedKeyHeight);
 
